@@ -35,6 +35,17 @@ async function loadCurrentUser(token: string): Promise<AuthUser | null> {
   };
 }
 
+export async function tryGetCurrentUser(req: Request): Promise<AuthUser | null> {
+  const token = extractToken(req);
+  if (!token) return null;
+
+  try {
+    return await loadCurrentUser(token);
+  } catch {
+    return null;
+  }
+}
+
 export const authenticate: RequestHandler = async (
   req: Request,
   _res: Response,

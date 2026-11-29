@@ -710,16 +710,40 @@ export const openApiDocument = {
     '/api/audit-logs': {
       get: {
         tags: ['Audit'],
-        summary: 'Daftar audit log (admin)',
+        summary: 'Daftar riwayat audit log berhalaman dengan filter (admin)',
         security: [{ cookieAuth: [] }],
         parameters: [
+          { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
+          { name: 'pageSize', in: 'query', schema: { type: 'integer', default: 20 } },
           { name: 'action', in: 'query', schema: { type: 'string' } },
           { name: 'targetTable', in: 'query', schema: { type: 'string' } },
+          { name: 'targetId', in: 'query', schema: { type: 'integer' } },
+          { name: 'userId', in: 'query', schema: { type: 'integer' } },
+          { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
+          { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
         ],
         responses: {
           200: listSuccess(ref('AuditLog')),
+          400: error('Parameter filter tidak valid'),
           401: error('Belum login'),
           403: error('Bukan admin'),
+        },
+      },
+    },
+    '/api/audit-logs/{id}': {
+      get: {
+        tags: ['Audit'],
+        summary: 'Detail audit log berdasarkan ID (admin)',
+        security: [{ cookieAuth: [] }],
+        parameters: [
+          { name: 'id', in: 'path', required: true, schema: { type: 'integer' } },
+        ],
+        responses: {
+          200: success(ref('AuditLog')),
+          400: error('ID tidak valid'),
+          401: error('Belum login'),
+          403: error('Bukan admin'),
+          404: error('Audit log tidak ditemukan'),
         },
       },
     },

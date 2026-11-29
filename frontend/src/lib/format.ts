@@ -13,6 +13,8 @@ const flagStatusLabels: Record<FlagStatus, string> = {
 };
 
 const auditActionLabels: Record<string, string> = {
+  LOGIN: 'Masuk (Login)',
+  LOGOUT: 'Keluar (Logout)',
   CHANGE_PASSWORD: 'Mengubah password',
   CREATE_FLAG: 'Melaporkan review',
   CREATE_MENU: 'Menambah menu',
@@ -91,4 +93,31 @@ export function initials(name: string): string {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('');
+}
+
+export function formatAuditActionTone(action: string): 'primary' | 'success' | 'warning' | 'danger' | 'neutral' {
+  if (action === 'LOGIN' || action === 'LOGOUT') return 'primary';
+  if (action.startsWith('CREATE_') || action === 'REGISTER_CUSTOMER') return 'success';
+  if (action.startsWith('UPDATE_') || action === 'CHANGE_PASSWORD') return 'warning';
+  if (action.startsWith('DELETE_')) return 'danger';
+  return 'neutral';
+}
+
+export function formatMetadataJson(metadata: unknown): string {
+  if (metadata === null || metadata === undefined) {
+    return 'Tidak ada metadata.';
+  }
+  if (typeof metadata === 'string') {
+    try {
+      const parsed = JSON.parse(metadata);
+      return JSON.stringify(parsed, null, 2);
+    } catch {
+      return metadata;
+    }
+  }
+  try {
+    return JSON.stringify(metadata, null, 2);
+  } catch {
+    return String(metadata);
+  }
 }

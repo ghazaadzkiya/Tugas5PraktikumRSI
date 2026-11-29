@@ -64,8 +64,8 @@ export class StallRepository {
     return result.recordset;
   }
 
-  async findById(id: number): Promise<StallRow | null> {
-    const request = await createRequest();
+  async findById(id: number, transaction?: sql.Transaction): Promise<StallRow | null> {
+    const request = await createRequest(transaction);
     const result = await request
       .input('id', sql.Int, id)
       .query<StallRow>(`${stallSelect} WHERE s.id = @id`);
@@ -73,8 +73,8 @@ export class StallRepository {
     return result.recordset[0] ?? null;
   }
 
-  async create(input: CreateStallInput): Promise<StallRow | null> {
-    const request = await createRequest();
+  async create(input: CreateStallInput, transaction?: sql.Transaction): Promise<StallRow | null> {
+    const request = await createRequest(transaction);
     const result = await request
       .input('ownerId', sql.Int, input.ownerId)
       .input('name', sql.NVarChar(100), input.name)
@@ -88,11 +88,11 @@ export class StallRepository {
       `);
 
     const id = result.recordset[0]?.id;
-    return id ? this.findById(id) : null;
+    return id ? this.findById(id, transaction) : null;
   }
 
-  async update(input: UpdateStallInput): Promise<StallRow | null> {
-    const request = await createRequest();
+  async update(input: UpdateStallInput, transaction?: sql.Transaction): Promise<StallRow | null> {
+    const request = await createRequest(transaction);
     const result = await request
       .input('id', sql.Int, input.id)
       .input('ownerId', sql.Int, input.ownerId)
@@ -113,7 +113,7 @@ export class StallRepository {
       `);
 
     const id = result.recordset[0]?.id;
-    return id ? this.findById(id) : null;
+    return id ? this.findById(id, transaction) : null;
   }
 
   async remove(id: number, transaction?: sql.Transaction): Promise<boolean> {

@@ -64,22 +64,32 @@ export class StallService {
     const ownerId = input.ownerId ?? actorId;
     await this.ensureOwner(ownerId);
 
-    const row = await this.stallRepository.create({
-      ownerId,
-      name: input.name,
-      category: input.category ?? null,
-      location: input.location ?? null,
-      description: input.description ?? null,
-    });
+    const row = await withTransaction(async (transaction) => {
+      const created = await this.stallRepository.create(
+        {
+          ownerId,
+          name: input.name,
+          category: input.category ?? null,
+          location: input.location ?? null,
+          description: input.description ?? null,
+        },
+        transaction,
+      );
 
-    if (!row) throw new AppError(500, 'Warung gagal dibuat');
+      if (!created) throw new AppError(500, 'Warung gagal dibuat');
 
-    await this.auditLogService.record({
-      userId: actorId,
-      action: 'CREATE_STALL',
-      targetTable: 'STALLS',
-      targetId: row.id,
-      metadata: { name: row.name, ownerId: row.ownerId },
+      await this.auditLogService.record(
+        {
+          userId: actorId,
+          action: 'CREATE_STALL',
+          targetTable: 'STALLS',
+          targetId: created.id,
+          metadata: { name: created.name, ownerId: created.ownerId },
+        },
+        transaction,
+      );
+
+      return created;
     });
 
     return this.toDto(row);
@@ -101,23 +111,33 @@ export class StallService {
       await this.ensureOwner(input.ownerId);
     }
 
-    const row = await this.stallRepository.update({
-      id,
-      ownerId: input.ownerId ?? current.ownerId,
-      name: input.name ?? current.name,
-      category: input.category !== undefined ? input.category : current.category,
-      location: input.location !== undefined ? input.location : current.location,
-      description: input.description !== undefined ? input.description : current.description,
-    });
+    const row = await withTransaction(async (transaction) => {
+      const updated = await this.stallRepository.update(
+        {
+          id,
+          ownerId: input.ownerId ?? current.ownerId,
+          name: input.name ?? current.name,
+          category: input.category !== undefined ? input.category : current.category,
+          location: input.location !== undefined ? input.location : current.location,
+          description: input.description !== undefined ? input.description : current.description,
+        },
+        transaction,
+      );
 
-    if (!row) throw new NotFoundError('Warung tidak ditemukan');
+      if (!updated) throw new NotFoundError('Warung tidak ditemukan');
 
-    await this.auditLogService.record({
-      userId: user.id,
-      action: 'UPDATE_STALL',
-      targetTable: 'STALLS',
-      targetId: row.id,
-      metadata: { name: row.name },
+      await this.auditLogService.record(
+        {
+          userId: user.id,
+          action: 'UPDATE_STALL',
+          targetTable: 'STALLS',
+          targetId: updated.id,
+          metadata: { name: updated.name },
+        },
+        transaction,
+      );
+
+      return updated;
     });
 
     return this.toDto(row);
